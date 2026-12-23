@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.DS_Store
+
+# Dados de participantes nunca entram no repositório
+dados-estudo
+cidade-circuitos-*.csv
+cidade-circuitos-*.json

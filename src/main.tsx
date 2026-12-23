@@ -1,0 +1,28 @@
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/overpass'
+import './style.css'
+import { LEVELS } from './engine/levels'
+import { Home, isLocked } from './ui/Home'
+import { LevelScreen } from './ui/LevelScreen'
+import { Study } from './ui/Study'
+
+function App() {
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const on = () => { setHash(location.hash); scrollTo(0, 0) }
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  }, [])
+  const path = hash.replace(/^#\/?/, '').split('?')[0]
+  const level = path.startsWith('predio/') ? LEVELS.find((l) => l.id === path.slice(7)) : undefined
+  const open = level && !isLocked(level.id)
+  useEffect(() => {
+    document.title = open ? `${level.title} | Cidade de Circuitos` : path === 'estudo' ? 'Pesquisa | Cidade de Circuitos' : 'Cidade de Circuitos'
+  }, [open, level, path])
+  if (open) return <LevelScreen key={level.id} level={level} />
+  if (path === 'estudo') return <Study />
+  return <Home />
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
