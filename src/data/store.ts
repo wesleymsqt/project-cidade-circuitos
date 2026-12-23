@@ -12,7 +12,7 @@ export interface LogEvent { seq: number; at: string; ms: number; level: string |
 export interface Solved { pieces: number; at: string }
 interface Progress { solved: Record<string, Solved>; circuits: Record<string, Circuit> }
 
-export const APP_VERSION = '0.1.0'
+export const APP_VERSION = '0.2.0'
 const P = 'cidade-circuitos'
 let writeFailed = false
 export const storageFailed = () => writeFailed

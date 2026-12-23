@@ -6,6 +6,7 @@ import { activeSession, log, savedCircuit, saveCircuit, saveSolved, solvedLevels
 import { Board, BOTTOM, TOP, type Selection } from './Board'
 import { Building } from './Building'
 import { GateShape, gateWidth } from './GateShape'
+import { Runner } from './Runner'
 import { TruthTable } from './TruthTable'
 
 type History = { past: Circuit[]; now: Circuit; future: Circuit[] }
@@ -161,7 +162,7 @@ export function LevelScreen({ level }: { level: Level }) {
   }, [won])
 
   return (
-    <main className={`level sky-${district}`}>
+    <main className={`level c${district}`}>
       <aside className="brief">
         <a href="#/" className="back">Voltar para a cidade</a>
         <h1>{level.title}</h1>
@@ -198,9 +199,10 @@ export function LevelScreen({ level }: { level: Level }) {
                 <Building name={o} inputs={n} target={level.target[i]} lit={lit[i]} wrong={bad?.[i]} current={current} look={index + i} onPick={(r) => setRow(r, 'janela')} />
               </div>
             ))}
+          {won && <Runner />}
         </div>
         <div className="ground" ref={groundRef}>
-          <Board level={level} circuit={circuit} inputs={inputs} selection={selection} onSelect={setSelection}
+          <Board celebrate={won} level={level} circuit={circuit} inputs={inputs} selection={selection} onSelect={setSelection}
             onToggle={(i) => setRow(current ^ (1 << (n - 1 - i)), 'chave')} onConnect={link} onDelete={remove}
             onMove={(id, x, y) => { commit({ ...circuit, nodes: circuit.nodes.map((m) => (m.id === id ? { ...m, x, y } : m)) }, true); log('piece_move', level.id) }} />
           {circuit.wires.length + circuit.nodes.length === 0 && <p className="tip">{level.pieces.length ? 'Escolha uma peça abaixo e ligue os pontos com cabos.' : 'Arraste de um ponto a outro para passar o cabo, ou toque nos dois.'}</p>}
@@ -209,7 +211,7 @@ export function LevelScreen({ level }: { level: Level }) {
         <div className="tools">
           <div className="pieces" role="group" aria-label="Peças">
             {level.pieces.map((k) => (
-              <button key={k} className="piece" onClick={() => add(k)} title={`${GATES[k].name}. ${GATES[k].rule}`} aria-label={`Adicionar ${GATES[k].name}. ${GATES[k].rule}`}>
+              <button key={k} className={`piece k-${k}`} onClick={() => add(k)} title={`${GATES[k].name}. ${GATES[k].rule}`} aria-label={`Adicionar ${GATES[k].name}. ${GATES[k].rule}`}>
                 <svg viewBox="-54 -40 108 80" aria-hidden="true"><GateShape kind={k} bare /></svg>
                 <span>{GATES[k].label}</span>
               </button>

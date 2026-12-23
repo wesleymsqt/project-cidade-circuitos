@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { GATES, type Bit } from '../engine/gates'
 import { evaluate, type Circuit, type Node, type Port } from '../engine/circuit'
 import type { Level } from '../engine/levels'
+import { calm, COLORS } from './cityRun'
 import { GateShape, gateWidth, portOffset } from './GateShape'
 
 export type Selection = { node: string } | { wire: Port } | null
@@ -21,18 +22,25 @@ interface Props {
   onConnect: (from: Port, to: Port) => void
   onMove: (id: string, x: number, y: number) => void
   onDelete: () => void
+  celebrate: boolean
 }
 
 const SNAP = 36
 /** Faixa livre para peças, sem encostar nos pontos dos prédios e das chaves. */
 export const TOP = 92, BOTTOM = 142
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
-const cable = (x1: number, y1: number, x2: number, y2: number) => {
-  const d = Math.max(28, Math.abs(y1 - y2) * 0.5)
-  return `M${x1} ${y1}C${x1} ${y1 - d} ${x2} ${y2 + d} ${x2} ${y2}`
+type Pt = { x: number; y: number }
+/** Curva que sobe de a até b passando por m. A tangente no meio segue a linha entre as pontas, para não fazer bico. */
+const cable = (a: Pt, m: Pt, b: Pt) => {
+  const dx = b.x - a.x, dy = b.y - a.y, d = clamp(Math.abs(dy) * 0.4, 18, 70)
+  return `M${a.x} ${a.y}C${a.x} ${a.y - d} ${m.x - dx * 0.18} ${m.y - dy * 0.18} ${m.x} ${m.y}S${b.x} ${b.y + d} ${b.x} ${b.y}`
 }
+const middle = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 8 })
+interface End { a: Pt; b: Pt; on: boolean; from: Port }
+interface Spring { m: Pt; v: Pt; phase: number; charge: number; from: Port }
+const SVG = 'http://www.w3.org/2000/svg'
 
-export function Board({ level, circuit, inputs, selection, onSelect, onToggle, onConnect, onMove, onDelete }: Props) {
+export function Board({ level, circuit, inputs, selection, onSelect, onToggle, onConnect, onMove, onDelete, celebrate }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ w: 800, h: 420 })
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -46,6 +54,81 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
   }, [])
 
   const { w, h } = size
+  /** Os cabos são movidos fora do React, a cada quadro: o meio de cada um é preso por uma mola. */
+  const ends = useRef(new Map<Port, End>())
+  const wireEls = useRef(new Map<Port, SVGGElement>())
+  const springs = useRef(new Map<Port, Spring>())
+  const bits = useRef<SVGGElement>(null)
+  const pieces = useRef<{ e: SVGRectElement; x: number; y: number; vx: number; vy: number; t: number }[]>([])
+  const booted = useRef(false)
+  const burst = (p: Pt, n = 14) => {
+    if (calm() || !bits.current) return
+    for (let i = 0; i < n; i++) {
+      const e = document.createElementNS(SVG, 'rect'), ang = Math.random() * 6.28, v = 2 + Math.random() * 5
+      e.setAttribute('width', '6'); e.setAttribute('height', '6'); e.setAttribute('fill', COLORS[i % 4])
+      bits.current.appendChild(e)
+      pieces.current.push({ e, ...p, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 1 })
+    }
+  }
+  const step = (dt: number) => {
+    const k = Math.min(dt / 16.7, 2), still = calm()
+    for (const key of springs.current.keys()) if (!ends.current.has(key)) springs.current.delete(key)
+    for (const [key, e] of ends.current) {
+      const g = wireEls.current.get(key)
+      if (!g) continue
+      const rest = middle(e.a, e.b)
+      let s = springs.current.get(key)
+      if (!s || s.from !== e.from) {
+        s = { m: booted.current && !still ? { x: rest.x, y: rest.y + 45 } : rest, v: { x: 0, y: 0 }, phase: Math.random(), charge: 0, from: e.from }
+        springs.current.set(key, s)
+        if (booted.current) burst(e.b)
+      }
+      if (still) s.m = rest
+      else {
+        s.v.x = (s.v.x + (rest.x - s.m.x) * 0.1 * k) * 0.88 ** k; s.v.y = (s.v.y + (rest.y - s.m.y) * 0.1 * k) * 0.88 ** k
+        s.m.x += s.v.x * k; s.m.y += s.v.y * k
+      }
+      const d = cable(e.a, s.m, e.b), paths = g.querySelectorAll('path')
+      paths.forEach((p) => p.setAttribute('d', d))
+      s.charge = clamp(s.charge + (e.on ? 0.06 : -0.1) * k, 0, 1)
+      const sparks = g.querySelectorAll('rect')
+      if (still || s.charge === 0) { sparks.forEach((r) => r.setAttribute('opacity', '0')); continue }
+      const total = paths[2].getTotalLength()
+      s.phase = (s.phase + (2.4 * k) / Math.max(total, 40)) % 1
+      sparks.forEach((r, i) => {
+        const p = paths[2].getPointAtLength(((s.phase + i / 3) % 1) * total)
+        r.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`); r.setAttribute('opacity', s.charge.toFixed(2))
+      })
+    }
+    pieces.current = pieces.current.filter((p) => {
+      p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.16 * k; p.t -= 0.022 * k
+      p.e.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`); p.e.setAttribute('opacity', String(Math.max(0, p.t)))
+      if (p.t <= 0) p.e.remove()
+      return p.t > 0
+    })
+  }
+  // Quando a tela muda de tamanho os cabos já nascem no lugar, sem balançar nem soltar faíscas.
+  const drawnSize = useRef(size)
+  useLayoutEffect(() => {
+    const resized = drawnSize.current !== size, was = booted.current
+    if (resized) { springs.current.clear(); booted.current = false; drawnSize.current = size }
+    step(0)
+    booted.current = was
+  })
+  useEffect(() => {
+    booted.current = true
+    if (calm()) return
+    let raf = 0, last = performance.now()
+    const loop = (t: number) => { step(t - last); last = t; raf = requestAnimationFrame(loop) }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  useEffect(() => {
+    if (!celebrate) return
+    let n = 0
+    const id = setInterval(() => { burst({ x: w * (0.15 + Math.random() * 0.7), y: h * (0.15 + Math.random() * 0.6) }, 16); if (++n > 6) clearInterval(id) }, 120)
+    return () => clearInterval(id)
+  }, [celebrate])
   const place = (n: Node) => {
     const half = gateWidth(n.kind) / 2 + 4
     const moving = drag?.type === 'node' && drag.id === n.id ? drag : null
@@ -68,6 +151,11 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
   ]
   const find = (key: Port, side: Side) => ports.find((p) => p.key === key && p.side === side)
   const signal = evaluate(circuit, inputs)
+
+  ends.current = new Map(circuit.wires.flatMap((wire): [Port, End][] => {
+    const a = find(wire.from, 'out'), b = find(wire.to, 'in')
+    return a && b ? [[wire.to, { a, b, on: signal.outOf(wire.from) === 1, from: wire.from }]] : []
+  }))
 
   const join = (a: P, b: P) => {
     setPending(null)
@@ -144,23 +232,19 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         if ((e.key === 'Delete' || e.key === 'Backspace') && selection) { e.preventDefault(); onDelete() }
       }}
       role="group" aria-label="Subsolo: área de montagem do circuito">
-      <g aria-hidden="true">
-        <path d={`M0 ${h * 0.36}Q${w * 0.25} ${h * 0.3} ${w * 0.5} ${h * 0.37}T${w} ${h * 0.34}V${h}H0Z`} fill="#3A2536" />
-        <path d={`M0 ${h * 0.74}Q${w * 0.3} ${h * 0.8} ${w * 0.6} ${h * 0.73}T${w} ${h * 0.76}V${h}H0Z`} fill="#2C1C2C" />
-      </g>
 
       {circuit.wires.map((wire) => {
         const a = find(wire.from, 'out'), b = find(wire.to, 'in')
         if (!a || !b) return null
         const s = signal.outOf(wire.from)
         const sel = selection && 'wire' in selection && selection.wire === wire.to
-        const d = cable(a.x, a.y, b.x, b.y)
         const pick = () => { setPending(null); onSelect({ wire: wire.to }) }
         return (
-          <g key={wire.to} className={`wire ${s === 1 ? 'on' : s === null ? 'dead' : ''} ${sel ? 'sel' : ''}`} tabIndex={0} role="button"
+          <g key={wire.to} ref={(el) => { if (el) wireEls.current.set(wire.to, el); else wireEls.current.delete(wire.to) }} className={`wire ${s === 1 ? 'on' : s === null ? 'dead' : ''} ${sel ? 'sel' : ''}`} tabIndex={0} role="button"
             aria-label={`Cabo de ${a.label} até ${b.label}, ${s === 1 ? 'ligado' : s === 0 ? 'desligado' : 'sem sinal'}`}
             onPointerDown={(e) => { e.stopPropagation(); pick() }} onKeyDown={press(pick)}>
-            <path d={d} className="hit" /><path d={d} className="case" /><path d={d} className="core" />
+            <path className="hit" /><path className="case" /><path className="core" />
+            {[0, 1, 2].map((i) => <rect key={i} className="spark" x="-3.5" y="-3.5" width="7" height="7" opacity="0" />)}
           </g>
         )
       })}
@@ -188,7 +272,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         const c = place(n)
         const sel = selection && 'node' in selection && selection.node === n.id
         return (
-          <g key={n.id} className={`gate ${sel ? 'sel' : ''} ${gateWidth(n.kind) === 100 ? 'block' : ''}`} transform={`translate(${c.x} ${c.y})`} tabIndex={0} role="button"
+          <g key={n.id} className={`gate k-${n.kind} ${signal.outOf(`${n.id}:${GATES[n.kind].outs.length - 1}`) === 1 ? 'on' : ''} ${sel ? 'sel' : ''} ${gateWidth(n.kind) === 100 ? 'block' : ''}`} transform={`translate(${c.x} ${c.y})`} tabIndex={0} role="button"
             aria-label={`Peça ${k + 1}, ${GATES[n.kind].name}. Setas movem, Delete remove.`}
             onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onSelect({ node: n.id }) }}
             onKeyDown={(e) => nodeKey(e, n)}
@@ -200,7 +284,8 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
 
       {from && drag?.type === 'wire' && (() => {
         const e = target ?? drag
-        return <path className="ghost" d={from.side === 'out' ? cable(from.x, from.y, e.x, e.y) : cable(e.x, e.y, from.x, from.y)} />
+        const [a, b] = from.side === 'out' ? [from, e] : [e, from]
+        return <path className="ghost" d={cable(a, middle(a, b), b)} />
       })()}
 
       {ports.map((p) => {
@@ -214,6 +299,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
           </g>
         )
       })}
+      <g ref={bits} className="bits" aria-hidden="true" />
     </svg>
   )
 }
