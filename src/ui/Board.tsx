@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { GATES, type Bit } from '../engine/gates'
 import { evaluate, type Circuit, type Node, type Port } from '../engine/circuit'
 import type { Level } from '../engine/levels'
+import { gateText, pinName, t } from '../i18n'
 import { calm, COLORS } from './cityRun'
 import { GateShape, gateWidth, portOffset } from './GateShape'
 
@@ -137,14 +138,14 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
   const spread = (i: number, n: number) => ((i + 0.5) / n) * w
 
   const ports: P[] = [
-    ...level.inputs.map((inp, i): P => ({ key: `in${i}:0`, side: 'out', x: spread(i, level.inputs.length), y: h - 70, label: `chave ${inp.id}` })),
-    ...level.outputs.map((o, i): P => ({ key: `out${i}:0`, side: 'in', x: spread(i, level.outputs.length), y: 22, label: `prédio ${o}` })),
+    ...level.inputs.map((inp, i): P => ({ key: `in${i}:0`, side: 'out', x: spread(i, level.inputs.length), y: h - 70, label: `${t('chave', 'switch')} ${inp.id}` })),
+    ...level.outputs.map((o, i): P => ({ key: `out${i}:0`, side: 'in', x: spread(i, level.outputs.length), y: 22, label: `${t('prédio', 'building')} ${o}` })),
     ...circuit.nodes.flatMap((n, k) => {
       const c = place(n)
       const g = GATES[n.kind]
       const mk = (side: Side) => (name: string, i: number): P => {
         const o = portOffset(n.kind, side, i)
-        return { key: `${n.id}:${i}`, side, x: c.x + o.x, y: c.y + o.y, label: `${side === 'in' ? 'entrada' : 'saída'} ${name} da peça ${k + 1}, ${g.label}` }
+        return { key: `${n.id}:${i}`, side, x: c.x + o.x, y: c.y + o.y, label: `${side === 'in' ? t('entrada', 'input') : t('saída', 'output')} ${side === 'out' ? pinName(name) : name} ${t('da peça', 'of piece')} ${k + 1}, ${gateText(n.kind).label}` }
       }
       return [...g.ins.map(mk('in')), ...g.outs.map(mk('out'))]
     }),
@@ -231,7 +232,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         if (e.key === 'Escape') { setPending(null); onSelect(null) }
         if ((e.key === 'Delete' || e.key === 'Backspace') && selection) { e.preventDefault(); onDelete() }
       }}
-      role="group" aria-label="Subsolo: área de montagem do circuito">
+      role="group" aria-label={t('Subsolo: área de montagem do circuito', 'Underground: circuit building area')}>
 
       {circuit.wires.map((wire) => {
         const a = find(wire.from, 'out'), b = find(wire.to, 'in')
@@ -241,7 +242,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         const pick = () => { setPending(null); onSelect({ wire: wire.to }) }
         return (
           <g key={wire.to} ref={(el) => { if (el) wireEls.current.set(wire.to, el); else wireEls.current.delete(wire.to) }} className={`wire ${s === 1 ? 'on' : s === null ? 'dead' : ''} ${sel ? 'sel' : ''}`} tabIndex={0} role="button"
-            aria-label={`Cabo de ${a.label} até ${b.label}, ${s === 1 ? 'ligado' : s === 0 ? 'desligado' : 'sem sinal'}`}
+            aria-label={`${t('Cabo de', 'Wire from')} ${a.label} ${t('até', 'to')} ${b.label}, ${s === 1 ? t('ligado', 'on') : s === 0 ? t('desligado', 'off') : t('sem sinal', 'no signal')}`}
             onPointerDown={(e) => { e.stopPropagation(); pick() }} onKeyDown={press(pick)}>
             <path className="hit" /><path className="case" /><path className="core" />
             {[0, 1, 2].map((i) => <rect key={i} className="spark" x="-3.5" y="-3.5" width="7" height="7" opacity="0" />)}
@@ -258,7 +259,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         const x = spread(i, level.inputs.length), on = inputs[i] === 1
         return (
           <g key={inp.id} className={`switch ${on ? 'on' : ''}`} transform={`translate(${x} ${h - 32})`} role="switch" aria-checked={on} tabIndex={0}
-            aria-label={`Chave ${inp.id}, ${inp.means}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onToggle(i)} onKeyDown={press(() => onToggle(i))}>
+            aria-label={`${t('Chave', 'Switch')} ${inp.id}, ${inp.means}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onToggle(i)} onKeyDown={press(() => onToggle(i))}>
             <path className="lead" d="M0 -38V-18" />
             <rect className="plate-bg" x="-34" y="-22" width="68" height="44" rx="6" />
             <rect className="slot" x="0" y="-15" width="24" height="30" rx="4" />
@@ -273,7 +274,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         const sel = selection && 'node' in selection && selection.node === n.id
         return (
           <g key={n.id} className={`gate k-${n.kind} ${signal.outOf(`${n.id}:${GATES[n.kind].outs.length - 1}`) === 1 ? 'on' : ''} ${sel ? 'sel' : ''} ${gateWidth(n.kind) === 100 ? 'block' : ''}`} transform={`translate(${c.x} ${c.y})`} tabIndex={0} role="button"
-            aria-label={`Peça ${k + 1}, ${GATES[n.kind].name}. Setas movem, Delete remove.`}
+            aria-label={`${t('Peça', 'Piece')} ${k + 1}, ${gateText(n.kind).name}. ${t('Setas movem, Delete remove.', 'Arrow keys move it, Delete removes it.')}`}
             onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) onSelect({ node: n.id }) }}
             onKeyDown={(e) => nodeKey(e, n)}
             onPointerDown={(e) => down(e, (p) => ({ type: 'node', id: n.id, dx: p.x - c.x, dy: p.y - c.y, x: c.x, y: c.y, sx: p.x, sy: p.y, moved: false }))}>
@@ -292,7 +293,7 @@ export function Board({ level, circuit, inputs, selection, onSelect, onToggle, o
         const s = p.side === 'out' ? signal.outOf(p.key) : signal.into(p.key)
         const cls = `port ${s === 1 ? 'on' : ''} ${active && active.side !== p.side ? 'open' : ''} ${(active === p || (active?.key === p.key && active.side === p.side) || target === p) ? 'active' : ''}`
         return (
-          <g key={p.side + p.key} className={cls} transform={`translate(${p.x} ${p.y})`} tabIndex={0} role="button" aria-label={`Ponto de ligação: ${p.label}`}
+          <g key={p.side + p.key} className={cls} transform={`translate(${p.x} ${p.y})`} tabIndex={0} role="button" aria-label={`${t('Ponto de ligação', 'Connection point')}: ${p.label}`}
             aria-pressed={active?.key === p.key && active.side === p.side} data-port={p.side + p.key} onKeyDown={press(() => tapPort(p))}
             onPointerDown={(e) => down(e, (q) => ({ type: 'wire', port: p, ...q, sx: q.x, sy: q.y, moved: false }))}>
             <circle r="16" fill="transparent" /><circle className="dot" r="7" />

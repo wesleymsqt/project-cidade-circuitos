@@ -35,7 +35,7 @@ No modo estudo, a troca de visão fica bloqueada, as fases abrem em sequência e
 1. Obter a aprovação ética exigida pela instituição **antes** de coletar qualquer dado. Confirme o procedimento com o comitê de ética.
 2. Aplicar o termo de consentimento aprovado. A caixa de aceite do jogo **não substitui** esse termo. Menores de idade exigem também a autorização dos responsáveis.
 3. Aplicar o pré-teste.
-4. Abrir `#/estudo?grupo=janelas` ou `#/estudo?grupo=tabela` e digitar o código do participante. Sem o parâmetro, o jogo sorteia.
+4. Abrir `#/estudo?grupo=janelas` ou `#/estudo?grupo=tabela` e digitar o código do participante. Sem o parâmetro, o jogo sorteia. Para fixar o idioma, use `?lang=pt` ou `?lang=en` antes do `#`, por exemplo `?lang=pt#/estudo?grupo=janelas`.
 5. Jogar por tempo fixo, por exemplo 40 minutos.
 6. Encerrar a participação, baixar CSV e JSON e só então liberar o computador.
 7. Aplicar o pós-teste e o questionário de experiência.
@@ -50,6 +50,7 @@ O **CSV** tem uma linha por participante e fase aberta. As contagens param na pr
 |---|---|
 | `grupo`, `atribuicao` | Representação vista e se veio do link ou de sorteio |
 | `versao` | Versão do jogo. Não mude o jogo no meio da coleta |
+| `idioma` | `pt` ou `en`, fixo durante a participação |
 | `resolvida` | 1 se a fase foi resolvida |
 | `testes_ate_resolver` | Cliques em "Ligar a cidade", incluindo o que acertou |
 | `segundos_ativos` | Tempo na fase, sem contar a aba escondida. Inclui pausas com a aba aberta |

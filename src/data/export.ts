@@ -1,7 +1,7 @@
 import { allSessions, eventsOf, type LogEvent, type Session } from './store'
 
 export interface Row {
-  participante: string; sessao: string; grupo: string; atribuicao: string; versao: string; fase: string
+  participante: string; sessao: string; grupo: string; atribuicao: string; versao: string; idioma: string; fase: string
   resolvida: 0 | 1; testes_ate_resolver: number; segundos_ativos: number; pecas_final: number | ''
   dicas: number; pecas_adicionadas: number; pecas_removidas: number; cabos_ligados: number; cabos_removidos: number
   chaves_mudadas: number; desfazer: number
@@ -25,7 +25,7 @@ export function summarize(s: Session, events: LogEvent[]): Row[] {
     if (e.type === 'level_open' && e.level) {
       stop(e.ms)
       if (!rows.has(e.level)) rows.set(e.level, {
-        participante: s.code, sessao: s.id, grupo: s.group, atribuicao: s.assigned, versao: s.appVersion, fase: e.level,
+        participante: s.code, sessao: s.id, grupo: s.group, atribuicao: s.assigned, versao: s.appVersion, idioma: s.lang ?? 'pt', fase: e.level,
         resolvida: 0, testes_ate_resolver: 0, segundos_ativos: 0, pecas_final: '', dicas: 0, pecas_adicionadas: 0,
         pecas_removidas: 0, cabos_ligados: 0, cabos_removidos: 0, chaves_mudadas: 0, desfazer: 0,
       })

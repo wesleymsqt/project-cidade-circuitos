@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { connect, evaluate, removeNode, verify, type Circuit } from './circuit'
 import type { Kind } from './gates'
-import { LEVELS } from './levels'
+import { GATES } from './gates'
+import { DISTRICTS, LEVELS } from './levels'
+import { DISTRICTS_EN, GATES_EN, LEVELS_EN } from './levels.en'
 
 /** Solução de referência: peças na ordem e cabos "origem>destino" com peças numeradas n0, n1... */
 const SOLUTIONS: Record<string, [Kind[], string]> = {
@@ -50,6 +52,23 @@ describe('fases', () => {
 
 it('textos das fases valem para os dois grupos do estudo', () => {
   for (const l of LEVELS) expect([l.story, l.learned, ...l.hints].join(' ')).not.toMatch(/janela (?!abrir)\d|tabela/i)
+})
+
+describe('inglês', () => {
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s está traduzida por inteiro', (id, l) => {
+    const e = LEVELS_EN[id]
+    expect([e.means.length, e.hints.length]).toEqual([l.inputs.length, l.hints.length])
+    const all = [e.title, e.story, e.learned, e.formula, ...e.means, ...e.hints]
+    expect(all.every((s) => s.trim())).toBe(true)
+    expect(all.join(' ')).not.toMatch(/[ãõçáéíóúâêô]|\bV\b/i)
+    // Mesma regra do português: nada que favoreça um dos grupos do estudo.
+    expect([e.story, e.learned, ...e.hints].join(' ')).not.toMatch(/window \d|\btable\b|\brows?\b/i)
+  })
+  it('cobre bairros e peças, sem sobras', () => {
+    expect(Object.keys(LEVELS_EN)).toEqual(LEVELS.map((l) => l.id))
+    expect(Object.keys(DISTRICTS_EN)).toEqual(DISTRICTS.map((d) => d.id))
+    expect(Object.keys(GATES_EN)).toEqual(Object.keys(GATES))
+  })
 })
 
 describe('circuito', () => {

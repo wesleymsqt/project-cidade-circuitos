@@ -7,12 +7,14 @@ import { EMPTY } from '../engine/circuit'
  * não mostrar a um participante o progresso de outro.
  */
 export type Group = 'janelas' | 'tabela'
-export interface Session { id: string; code: string; group: Group; assigned: 'sorteio' | 'link'; consentAt: string; endedAt?: string; appVersion: string }
+export type Lang = 'pt' | 'en'
+/** `lang` não existe em participações anteriores à versão 0.3.0, que só tinha português. */
+export interface Session { id: string; code: string; group: Group; lang?: Lang; assigned: 'sorteio' | 'link'; consentAt: string; endedAt?: string; appVersion: string }
 export interface LogEvent { seq: number; at: string; ms: number; level: string | null; type: string; data?: unknown }
 export interface Solved { pieces: number; at: string }
 interface Progress { solved: Record<string, Solved>; circuits: Record<string, Circuit> }
 
-export const APP_VERSION = '0.2.0'
+export const APP_VERSION = '0.3.0'
 const P = 'cidade-circuitos'
 let writeFailed = false
 export const storageFailed = () => writeFailed
@@ -57,9 +59,9 @@ export function log(type: string, level: string | null = null, data?: unknown) {
   set(`log:${s.id}`, events)
 }
 
-export function startSession(code: string, fixed: Group | null): Session {
+export function startSession(code: string, fixed: Group | null, lang: Lang): Session {
   const group = fixed ?? (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? 'janelas' : 'tabela')
-  const s: Session = { id: crypto.randomUUID(), code, group, assigned: fixed ? 'link' : 'sorteio', consentAt: new Date().toISOString(), appVersion: APP_VERSION }
+  const s: Session = { id: crypto.randomUUID(), code, group, lang, assigned: fixed ? 'link' : 'sorteio', consentAt: new Date().toISOString(), appVersion: APP_VERSION }
   set('sessions', [...allSessions(), s])
   set('active', s.id)
   log('session_start', null, { width: innerWidth, height: innerHeight, touch: matchMedia('(pointer: coarse)').matches })

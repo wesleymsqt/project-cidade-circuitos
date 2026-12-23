@@ -4,6 +4,8 @@ Jogo de lógica digital no navegador. A cidade aparece em corte: em cima da rua 
 
 **[Jogar agora](https://wesleymsqt.github.io/project-cidade-circuitos/)**
 
+Em português e inglês ([play in English](https://wesleymsqt.github.io/project-cidade-circuitos/?lang=en)).
+
 **Cada janela é uma linha da tabela-verdade.** Janela com morador precisa de luz, janela vazia fica apagada. O prédio inteiro certo significa circuito correto.
 
 ## Rodar
@@ -26,6 +28,7 @@ npm run dev
 - **Três estados de sinal.** Ligado, desligado e "sem cabo". Sem isso, um NÃO solto acenderia o prédio e ensinaria algo errado.
 - **Posições relativas.** O mesmo circuito salvo abre no celular e no computador.
 - **Acessível.** Dá para jogar por mouse, toque ou teclado. Tab chega aos pontos, Enter liga, setas movem e Delete remove. Existe a visão em tabela-verdade, e as animações respeitam a preferência de movimento reduzido.
+- **Dois idiomas.** O jogo segue o navegador, o seletor PT/EN ou `?lang=en`. Os testes falham se uma fase ficar sem tradução.
 - **Sem servidor.** O progresso fica no navegador.
 
 ## Pesquisa

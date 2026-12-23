@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react'
 import type { Bit } from '../engine/gates'
 import { rowBits, type Signal } from '../engine/circuit'
+import { t } from '../i18n'
 
 const WALLS = ['#3d1038', '#22400f', '#0e2f5e', '#46350a']
 const EDGES = ['#ff2e88', '#8fe02a', '#1e9bff', '#ffc21a']
@@ -40,7 +41,7 @@ export function Building({ name, inputs, target, lit, wrong, current, look, onPi
 
   return (
     <svg ref={ref} className="building" viewBox={`0 0 ${width} ${height}`} style={{ aspectRatio: `${width} / ${height}` }}
-      role={onPick ? 'group' : undefined} aria-label={onPick ? `Prédio ${name}` : undefined} aria-hidden={onPick ? undefined : true}>
+      role={onPick ? 'group' : undefined} aria-label={onPick ? `${t('Prédio', 'Building')} ${name}` : undefined} aria-hidden={onPick ? undefined : true}>
       {look % 4 === 0 && <path d={`M${width - 44} ${ROOF - 10}v10M${width - 22} ${ROOF - 10}v10M${width - 50} ${ROOF - 27}h34v17h-34z`} fill="#17184a" stroke={edge} strokeWidth="2.5" />}
       {look % 4 === 1 && <path d={`M26 ${ROOF}V6M16 12h20M20 20h12`} stroke={edge} strokeWidth="3" fill="none" />}
       {look % 4 === 2 && <path d={`M14 ${ROOF}v-8h12v-8h${width - 52}v8h12v8`} fill={wall} stroke={edge} strokeWidth="2.5" />}
@@ -51,7 +52,7 @@ export function Building({ name, inputs, target, lit, wrong, current, look, onPi
         const y = ROOF + 14 + Math.floor(row / cols) * (H + GY)
         const on = lit[row] === 1
         const bits = rowBits(row, inputs).join('')
-        const label = `Janela ${bits}: ${want ? 'com morador, precisa de luz' : 'vazia, deve ficar apagada'}. ${on ? 'Acesa' : 'Apagada'}${wrong?.[row] ? ', errada' : ''}`
+        const label = `${t('Janela', 'Window')} ${bits}: ${want ? t('com morador, precisa de luz', 'someone is home, needs light') : t('vazia, deve ficar apagada', 'empty, must stay dark')}. ${on ? t('Acesa', 'Lit') : t('Apagada', 'Dark')}${wrong?.[row] ? t(', errada', ', wrong') : ''}`
         return (
           <g key={row} data-row={row} className={onPick ? 'window' : undefined} onClick={onPick && (() => onPick(row))}
             onKeyDown={onPick && ((e) => key(e, row))} role={onPick ? 'button' : undefined} aria-label={onPick ? label : undefined}

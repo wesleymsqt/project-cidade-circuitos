@@ -24,10 +24,16 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .home, .level, .study { animation: enter 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes enter { from { opacity: 0; } }
 
+.lang { display: inline-flex; gap: 2px; border: 2px solid var(--off); border-radius: 8px; padding: 2px; background: var(--panel); }
+.lang button { min-height: 0; width: 44px; height: 36px; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 0.9rem; font-weight: 700; }
+.lang button[aria-pressed='true'] { background: #fff; color: var(--bg); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; }
+
 /* Início */
-.hero { position: relative; text-align: center; padding-top: clamp(2.2rem, 6vh, 4rem); overflow: hidden; }
+.hero { position: relative; text-align: center; padding-top: clamp(4.2rem, 9vh, 4.6rem); overflow: hidden; }
 .hero > * { position: relative; }
-.hero .confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mask-image: radial-gradient(ellipse 25rem 6.5rem at 50% 12.5rem, #0000 75%, #000); }
+.hero .lang { position: absolute; top: 0.9rem; right: 1.25rem; z-index: 1; }
+.hero .confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mask-image: radial-gradient(ellipse 25rem 6.5rem at 50% 13.8rem, #0000 75%, #000); }
 .hero h1 { font-size: clamp(2.5rem, 6.7vw, 6.6rem); line-height: 0.95; padding-inline: 1rem; text-shadow: 0.05em 0.05em 0 var(--pink), 0.1em 0.1em 0 #3b1fa8; }
 .hero > p { max-width: 38rem; margin: 1.6rem auto 1.2rem; padding-inline: 1.25rem; font-size: 1.15rem; text-wrap: balance; }
 .hero .study-note { font-size: 1rem; margin-bottom: 0; }
